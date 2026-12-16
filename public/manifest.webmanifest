@@ -1,0 +1,20 @@
+{
+  "name": "Capy Phiêu Lưu — Game Gacha Roguelike",
+  "short_name": "Capy Phiêu Lưu",
+  "description": "Game nhập vai gacha phiêu lưu nhàn rỗi cùng chú Capybara chơi offline một mình",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#442710",
+  "background_color": "#1e2d1f",
+  "lang": "vi",
+  "icons": [
+    {
+      "src": "./assets/capy-hero.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any"
+    }
+  ]
+}

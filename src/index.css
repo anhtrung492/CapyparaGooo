@@ -1,0 +1,421 @@
+:root {
+  --bg-backdrop: #1e2d1f;
+  --cream: #fff9ed;
+  --parchment: #fdf3dc;
+  --parchment-deep: #f4e2bc;
+  --wood-dark: #4a2e16;
+  --wood-mid: #7a4b23;
+  --wood-light: #c48a47;
+  --ink: #3c2614;
+  --ink-muted: #7b5d42;
+  --green: #3ca346;
+  --green-dark: #25732d;
+  --orange: #f5821f;
+  --orange-dark: #c25700;
+  --gold: #f5b400;
+  --gold-dark: #b87c00;
+  --blue: #228be6;
+  --blue-dark: #155da0;
+  --purple: #8e24aa;
+  --purple-dark: #5c1372;
+  --red: #e53935;
+  --red-dark: #a71c1c;
+  --radius-card: 16px;
+  --radius-btn: 12px;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  width: 100%;
+  font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+  color: var(--ink);
+  background: radial-gradient(circle at top, #2c4a2d 0%, #172418 75%);
+  overflow: hidden;
+  overscroll-behavior: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+input,
+textarea,
+code {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+button {
+  touch-action: manipulation;
+}
+
+h1,
+h2,
+h3,
+.font-display {
+  font-family: 'Baloo 2', 'Be Vietnam Pro', sans-serif;
+  margin: 0;
+}
+
+/* Portrait 9:16 Game Shell */
+.app-backdrop {
+  width: 100%;
+  height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.phone-frame {
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  height: 100dvh;
+  max-height: none;
+  display: flex;
+  flex-direction: column;
+  background: var(--cream);
+  overflow: hidden;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
+}
+
+@media (min-width: 520px) {
+  .app-backdrop {
+    padding: 12px;
+  }
+  .phone-frame {
+    max-width: 440px;
+    height: calc(100dvh - 24px);
+    max-height: 920px;
+    border-radius: 26px;
+    border: 4px solid #6b4220;
+    box-shadow:
+      0 0 0 2px #d7a86e,
+      0 24px 60px rgba(0, 0, 0, 0.6);
+  }
+}
+
+.landscape-hint {
+  display: none;
+}
+
+@media (max-height: 480px) and (orientation: landscape) {
+  .landscape-hint {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background: #442710;
+    color: #ffe066;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-bottom: 1.5px solid #c48a47;
+  }
+}
+
+.screen-scroll {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 12px 12px 18px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(122, 75, 35, 0.35) transparent;
+}
+
+.screen-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+.screen-scroll::-webkit-scrollbar-thumb {
+  background: rgba(122, 75, 35, 0.35);
+  border-radius: 99px;
+}
+
+/* Cards & Panels */
+.rpg-card {
+  background: var(--cream);
+  border: 2px solid #dec499;
+  border-radius: var(--radius-card);
+  padding: 12px;
+  box-shadow: 0 3px 0 rgba(122, 75, 35, 0.14);
+}
+
+.rpg-card-warm {
+  background: linear-gradient(180deg, #fffaf0 0%, #f9ebd0 100%);
+  border: 2px solid #d4a66a;
+  border-radius: var(--radius-card);
+  padding: 12px;
+  box-shadow: 0 3px 0 rgba(122, 75, 35, 0.2);
+}
+
+.rpg-banner-dark {
+  background: linear-gradient(135deg, #3c2614 0%, #5c3618 100%);
+  color: #fff6e5;
+  border: 2px solid #c48a47;
+  border-radius: var(--radius-card);
+  padding: 12px;
+  box-shadow: 0 4px 14px rgba(60, 38, 20, 0.25);
+}
+
+/* Tactile 3D RPG Buttons */
+.btn-rpg {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-family: 'Baloo 2', 'Be Vietnam Pro', sans-serif;
+  font-weight: 800;
+  font-size: 15px;
+  line-height: 1.1;
+  padding: 10px 14px;
+  border-radius: var(--radius-btn);
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: transform 0.08s ease, filter 0.12s ease, box-shadow 0.08s ease;
+  user-select: none;
+}
+
+.btn-rpg:active:not(:disabled) {
+  transform: translateY(2px);
+}
+
+.btn-rpg:disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+  filter: grayscale(0.35);
+}
+
+.btn-green {
+  background: linear-gradient(180deg, #57c75d 0%, #369e40 100%);
+  color: #ffffff;
+  border-color: #1f6926;
+  box-shadow: 0 3px 0 #1f6926;
+}
+.btn-green:active:not(:disabled) {
+  box-shadow: 0 1px 0 #1f6926;
+}
+
+.btn-orange {
+  background: linear-gradient(180deg, #ffa033 0%, #eb6b09 100%);
+  color: #ffffff;
+  border-color: #9e4300;
+  box-shadow: 0 3px 0 #9e4300;
+}
+.btn-orange:active:not(:disabled) {
+  box-shadow: 0 1px 0 #9e4300;
+}
+
+.btn-gold {
+  background: linear-gradient(180deg, #ffe066 0%, #f0a800 100%);
+  color: #4a2800;
+  border-color: #a66c00;
+  box-shadow: 0 3px 0 #a66c00;
+}
+.btn-gold:active:not(:disabled) {
+  box-shadow: 0 1px 0 #a66c00;
+}
+
+.btn-blue {
+  background: linear-gradient(180deg, #4dabf7 0%, #1c7ed6 100%);
+  color: #ffffff;
+  border-color: #11518d;
+  box-shadow: 0 3px 0 #11518d;
+}
+.btn-blue:active:not(:disabled) {
+  box-shadow: 0 1px 0 #11518d;
+}
+
+.btn-purple {
+  background: linear-gradient(180deg, #b84ee0 0%, #7b1fa2 100%);
+  color: #ffffff;
+  border-color: #4f106a;
+  box-shadow: 0 3px 0 #4f106a;
+}
+.btn-purple:active:not(:disabled) {
+  box-shadow: 0 1px 0 #4f106a;
+}
+
+.btn-red {
+  background: linear-gradient(180deg, #ff6b6b 0%, #d92b2b 100%);
+  color: #ffffff;
+  border-color: #8f1616;
+  box-shadow: 0 3px 0 #8f1616;
+}
+
+.btn-ghost {
+  background: #f4e6ca;
+  color: var(--ink);
+  border-color: #ccb083;
+  box-shadow: 0 2px 0 #ccb083;
+}
+
+.btn-sm {
+  font-size: 12.5px;
+  padding: 6px 10px;
+  border-radius: 9px;
+}
+
+.btn-lg {
+  font-size: 17px;
+  padding: 13px 20px;
+  border-radius: 15px;
+}
+
+/* Badges & Pills */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+/* Rarity Animations */
+@keyframes mythicShimmer {
+  0% {
+    box-shadow: 0 0 8px rgba(229, 57, 53, 0.55), inset 0 0 6px rgba(255, 215, 0, 0.3);
+  }
+  50% {
+    box-shadow: 0 0 18px rgba(255, 59, 48, 0.9), inset 0 0 12px rgba(255, 230, 100, 0.55);
+  }
+  100% {
+    box-shadow: 0 0 8px rgba(229, 57, 53, 0.55), inset 0 0 6px rgba(255, 215, 0, 0.3);
+  }
+}
+
+@keyframes legendaryGlow {
+  0%,
+  100% {
+    box-shadow: 0 0 8px rgba(251, 140, 0, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 16px rgba(255, 193, 7, 0.8);
+  }
+}
+
+@keyframes floatGentle {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes scanLine {
+  0% {
+    top: 8%;
+  }
+  50% {
+    top: 86%;
+  }
+  100% {
+    top: 8%;
+  }
+}
+
+@keyframes flyGemUp {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1.2);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx, 40px), -140px) scale(0.5);
+  }
+}
+
+.rarity-mythic {
+  animation: mythicShimmer 2s ease-in-out infinite;
+}
+
+.rarity-legendary {
+  animation: legendaryGlow 2.4s ease-in-out infinite;
+}
+
+.float-gentle {
+  animation: floatGentle 2.8s ease-in-out infinite;
+}
+
+/* Modal Backdrop */
+.modal-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(24, 15, 8, 0.68);
+  backdrop-filter: blur(3px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  z-index: 60;
+}
+
+.modal-sheet {
+  width: 100%;
+  max-height: 88%;
+  overflow-y: auto;
+  background: var(--cream);
+  border: 3px solid #96612b;
+  border-radius: 20px;
+  padding: 16px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+  position: relative;
+}
+
+/* Progress Bar */
+.bar-track {
+  width: 100%;
+  height: 12px;
+  background: rgba(60, 38, 20, 0.16);
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid rgba(60, 38, 20, 0.18);
+}
+
+.bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.28s ease;
+}
+
+/* Sub-tabs */
+.subtabs {
+  display: flex;
+  gap: 6px;
+  background: #efe0c1;
+  padding: 4px;
+  border-radius: 12px;
+  border: 1.5px solid #d6ba8b;
+  overflow-x: auto;
+}
+
+.subtab {
+  flex: 1;
+  white-space: nowrap;
+  border: none;
+  background: transparent;
+  color: var(--ink-muted);
+  font-weight: 700;
+  font-size: 12px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.subtab.active {
+  background: var(--cream);
+  color: var(--wood-dark);
+  box-shadow: 0 2px 6px rgba(60, 38, 20, 0.14);
+}
