@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Footprints, LogOut, Sparkles } from 'lucide-react';
 import { usePlayerStore } from '../store/playerStore';
 import { getChapter } from '../engine/adventure';
@@ -14,7 +14,8 @@ export const AdventureScreen: React.FC = () => {
   const chooseAdventureSkill = usePlayerStore((s) => s.chooseAdventureSkill);
   const finishAdventureBattle = usePlayerStore((s) => s.finishAdventureBattle);
   const endAdventureRun = usePlayerStore((s) => s.endAdventureRun);
-  const stats = usePlayerStore((s) => s.getStats(true));
+  const getStats = usePlayerStore((s) => s.getStats);
+  const stats = useMemo(() => getStats(true), [getStats, run]);
 
   if (!run) {
     return (

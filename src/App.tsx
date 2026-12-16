@@ -19,6 +19,51 @@ import { CompanionsScreen } from './screens/CompanionsScreen';
 import { ModesScreen } from './screens/ModesScreen';
 import { ShopScreen } from './screens/ShopScreen';
 
+class ErrorBoundary extends React.Component<
+  { children: React.ReactNode },
+  { error: Error | null }
+> {
+  constructor(props: { children: React.ReactNode }) {
+    super(props);
+    this.state = { error: null };
+  }
+  static getDerivedStateFromError(error: Error) {
+    return { error };
+  }
+  render() {
+    if (this.state.error) {
+      return (
+        <div
+          style={{
+            minHeight: '100dvh',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 20,
+            color: '#fff6e4',
+            textAlign: 'center',
+          }}
+        >
+          <div className="rpg-card" style={{ maxWidth: 360, color: '#3c2614' }}>
+            <h2 className="font-display">Ui, có lỗi nhỏ xảy ra!</h2>
+            <p style={{ fontSize: 12.5, wordBreak: 'break-word' }}>
+              {this.state.error.message}
+            </p>
+            <button
+              type="button"
+              className="btn-rpg btn-orange"
+              onClick={() => window.location.reload()}
+            >
+              Tải lại game
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 export const App: React.FC = () => {
   const activeTab = usePlayerStore((s) => s.activeTab);
   const setActiveTab = usePlayerStore((s) => s.setActiveTab);
@@ -50,7 +95,8 @@ export const App: React.FC = () => {
   };
 
   return (
-    <div className="app-backdrop">
+    <ErrorBoundary>
+      <div className="app-backdrop">
       <div className="phone-frame">
         <div className="landscape-hint">
           📱 Xoay dọc điện thoại để trải nghiệm Capy Phiêu Lưu tốt nhất nhé!
@@ -142,6 +188,7 @@ export const App: React.FC = () => {
         )}
       </div>
     </div>
+    </ErrorBoundary>
   );
 };
 

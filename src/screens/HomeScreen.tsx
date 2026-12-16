@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, Clock, Gift, Play, Shield, Sparkles, Swords, Zap } from 'lucide-react';
 import { usePlayerStore } from '../store/playerStore';
 import { CHAPTERS } from '../data/chapters';
@@ -32,8 +32,38 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const openCheckout = usePlayerStore((s) => s.openCheckout);
   const pushToast = usePlayerStore((s) => s.pushToast);
 
-  const stats = usePlayerStore((s) => s.getStats(false));
-  const power = usePlayerStore((s) => s.getCombatPower());
+  const currencies = usePlayerStore((s) => s.currencies);
+  const inventory = usePlayerStore((s) => s.inventory);
+  const equippedIds = usePlayerStore((s) => s.equippedIds);
+  const companions = usePlayerStore((s) => s.companions);
+  const equippedPetId = usePlayerStore((s) => s.equippedPetId);
+  const equippedHeroIds = usePlayerStore((s) => s.equippedHeroIds);
+  const equippedMountId = usePlayerStore((s) => s.equippedMountId);
+  const equippedArtifactId = usePlayerStore((s) => s.equippedArtifactId);
+  const ownedRelics = usePlayerStore((s) => s.ownedRelics);
+  const getStats = usePlayerStore((s) => s.getStats);
+  const getCombatPower = usePlayerStore((s) => s.getCombatPower);
+
+  const stats = useMemo(
+    () => getStats(false),
+    [
+      getStats,
+      playerLevel,
+      inventory,
+      equippedIds,
+      companions,
+      equippedPetId,
+      equippedHeroIds,
+      equippedMountId,
+      equippedArtifactId,
+      ownedRelics,
+      totalTopUpVnd,
+    ]
+  );
+  const power = useMemo(
+    () => getCombatPower(),
+    [getCombatPower, stats]
+  );
   const vip = getVipConfigForTotalVnd(totalTopUpVnd);
 
   const [now, setNow] = useState(Date.now());
@@ -340,10 +370,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           padding: '9px 8px',
         }}
       >
-        <QuickKeyChip icon="🗝️" label="Chìa" count={usePlayerStore.getState().currencies.equipKeys} onClick={() => setActiveTab('gacha')} />
-        <QuickKeyChip icon="🥚" label="Trứng" count={usePlayerStore.getState().currencies.petEggs} onClick={() => setActiveTab('gacha')} />
-        <QuickKeyChip icon="🎟️" label="Vé AH" count={usePlayerStore.getState().currencies.heroTickets} onClick={() => setActiveTab('gacha')} />
-        <QuickKeyChip icon="🪙" label="Xu SK" count={usePlayerStore.getState().currencies.eventCoins} onClick={() => setActiveTab('gacha')} />
+        <QuickKeyChip icon="🗝️" label="Chìa" count={currencies.equipKeys} onClick={() => setActiveTab('gacha')} />
+        <QuickKeyChip icon="🥚" label="Trứng" count={currencies.petEggs} onClick={() => setActiveTab('gacha')} />
+        <QuickKeyChip icon="🎟️" label="Vé AH" count={currencies.heroTickets} onClick={() => setActiveTab('gacha')} />
+        <QuickKeyChip icon="🪙" label="Xu SK" count={currencies.eventCoins} onClick={() => setActiveTab('gacha')} />
       </div>
     </div>
   );
