@@ -131,11 +131,11 @@ export const ShopScreen: React.FC<{ initialTab?: ShopTab }> = ({ initialTab = 'g
           }}
         >
           <div>
-            <div className="font-display" style={{ fontSize: 16, color: '#ffe066' }}>
-              🎁 QUÀ NẠP ĐẦU SIÊU KHỦNG
+            <div className="font-display" style={{ fontSize: 15, color: '#ffe066' }}>
+              🎁 Quà Nạp Đầu
             </div>
-            <div style={{ fontSize: 11.5, opacity: 0.92 }}>
-              Nạp bất kỳ gói nào → Nhận ngay <strong>Vịt Cam Sử Thi</strong> + <strong>Đao Long Viêm</strong> + <strong>10 Vé AH</strong>!
+            <div style={{ fontSize: 11, opacity: 0.92 }}>
+              🐤 Vịt Cam · ⚔️ Đao Long · 🎟️10
             </div>
           </div>
           {firstTopUpUnlocked ? (
@@ -241,16 +241,15 @@ export const ShopScreen: React.FC<{ initialTab?: ShopTab }> = ({ initialTab = 'g
                   </span>
                 ) : null}
 
-                <div style={{ fontSize: 34 }}>{pack.icon}</div>
-                <div className="font-display" style={{ fontSize: 18, color: '#1864ab', lineHeight: 1.1 }}>
+                <div style={{ fontSize: 32 }}>{pack.icon}</div>
+                <div className="font-display" style={{ fontSize: 19, color: '#1864ab', lineHeight: 1.1 }}>
                   {totalGems.toLocaleString('vi-VN')} 💎
                 </div>
                 {isDouble && pack.baseGems && (
                   <div style={{ fontSize: 10.5, fontWeight: 700, color: '#d9480f' }}>
-                    ({pack.baseGems.toLocaleString('vi-VN')} + Tặng {pack.baseGems.toLocaleString('vi-VN')})
+                    +{pack.baseGems.toLocaleString('vi-VN')} tặng
                   </div>
                 )}
-                <div style={{ fontSize: 12, fontWeight: 700 }}>{pack.name}</div>
                 <button
                   type="button"
                   className="btn-rpg btn-green btn-sm"

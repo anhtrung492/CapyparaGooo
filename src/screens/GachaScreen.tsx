@@ -136,16 +136,12 @@ export const GachaScreen: React.FC = () => {
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
           <div>
-            <span
-              className="pill"
-              style={{ background: 'rgba(0,0,0,0.38)', color: '#ffe066', border: '1px solid #ffd43b' }}
-            >
-              {generousGacha ? '🌟 Tỉ lệ Hào Phóng (Dev)' : '✨ Có bảo hiểm 10 & 80'}
-            </span>
-            <h2 className="font-display" style={{ fontSize: 21, marginTop: 4, lineHeight: 1.15 }}>
+            <h2 className="font-display" style={{ fontSize: 20, lineHeight: 1.15 }}>
               {cfg.name}
             </h2>
-            <div style={{ fontSize: 12, opacity: 0.9 }}>{cfg.subtitle}</div>
+            <div style={{ fontSize: 11, opacity: 0.85, marginTop: 2 }}>
+              {generousGacha ? '🌟 Hào Phóng (Dev)' : 'Bảo hiểm 10 & 80'}
+            </div>
           </div>
 
           <div style={{ display: 'flex', gap: 5 }}>
@@ -223,53 +219,48 @@ export const GachaScreen: React.FC = () => {
           </div>
         </div>
 
-        {/* Pity Trackers */}
+        {/* Compact Pity Trackers */}
         <div
           style={{
             background: 'rgba(0,0,0,0.34)',
-            borderRadius: 13,
-            padding: '8px 10px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 6,
-            fontSize: 11.5,
+            borderRadius: 12,
+            padding: '7px 10px',
+            display: 'grid',
+            gridTemplateColumns: '1fr 1fr',
+            gap: 10,
+            fontSize: 11,
           }}
         >
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <span>💜 Bảo hiểm Sử Thi (mỗi {EPIC_PITY_THRESHOLD} lượt):</span>
-            <strong>
-              {pity.epicCounter}/{EPIC_PITY_THRESHOLD}
-            </strong>
-          </div>
-          <div className="bar-track" style={{ height: 7, background: 'rgba(255,255,255,0.18)' }}>
-            <div
-              className="bar-fill"
-              style={{
-                width: `${(pity.epicCounter / EPIC_PITY_THRESHOLD) * 100}%`,
-                background: 'linear-gradient(90deg, #da77f2, #ae3ec9)',
-              }}
-            />
+          <div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 3 }}>
+              <span>💜 Sử Thi</span>
+              <strong>{pity.epicCounter}/{EPIC_PITY_THRESHOLD}</strong>
+            </div>
+            <div className="bar-track" style={{ height: 6, background: 'rgba(255,255,255,0.18)' }}>
+              <div
+                className="bar-fill"
+                style={{
+                  width: `${(pity.epicCounter / EPIC_PITY_THRESHOLD) * 100}%`,
+                  background: '#da77f2',
+                }}
+              />
+            </div>
           </div>
 
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 2 }}>
-            <span>
-              🧡 Bảo hiểm Huyền Thoại+{' '}
-              {pity.legendaryCounter >= SOFT_PITY_START - 1 && (
-                <span style={{ color: '#ffe066' }}>(ĐANG TĂNG TỈ LỆ!)</span>
-              )}
-            </span>
-            <strong>
-              {pity.legendaryCounter}/{HARD_PITY_THRESHOLD}
-            </strong>
-          </div>
-          <div className="bar-track" style={{ height: 7, background: 'rgba(255,255,255,0.18)' }}>
-            <div
-              className="bar-fill"
-              style={{
-                width: `${(pity.legendaryCounter / HARD_PITY_THRESHOLD) * 100}%`,
-                background: 'linear-gradient(90deg, #ff922b, #ffd43b)',
-              }}
-            />
+          <div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 3 }}>
+              <span>🧡 Huyền Thoại {pity.legendaryCounter >= SOFT_PITY_START - 1 ? '🔥' : ''}</span>
+              <strong>{pity.legendaryCounter}/{HARD_PITY_THRESHOLD}</strong>
+            </div>
+            <div className="bar-track" style={{ height: 6, background: 'rgba(255,255,255,0.18)' }}>
+              <div
+                className="bar-fill"
+                style={{
+                  width: `${(pity.legendaryCounter / HARD_PITY_THRESHOLD) * 100}%`,
+                  background: '#ffd43b',
+                }}
+              />
+            </div>
           </div>
         </div>
       </div>
@@ -325,11 +316,7 @@ export const GachaScreen: React.FC = () => {
           </button>
         </div>
 
-        {ticketCount > 0 && ticketCount < 10 && (
-          <div style={{ fontSize: 11.5, textAlign: 'center', color: 'var(--ink-muted)' }}>
-            Mẹo: Nút x10 tự dùng Kim Cương khi bạn chưa đủ 10 {cfg.currencyLabel.toLowerCase()}.
-          </div>
-        )}
+        {ticketCount > 0 && ticketCount < 10 && null}
       </div>
 
       {/* Gacha Opening & Results Overlay */}

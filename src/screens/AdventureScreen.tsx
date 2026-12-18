@@ -1,11 +1,21 @@
-import React, { useMemo } from 'react';
-import { Footprints, LogOut, Sparkles } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Footprints, LogOut, Play, Pause, Sparkles } from 'lucide-react';
+import { OwnedCompanion, RARITY_COLORS, RARITY_LABELS } from '../types/game';
 import { usePlayerStore } from '../store/playerStore';
 import { getChapter } from '../engine/adventure';
 import { SKILL_MAP } from '../data/skills';
-import { RARITY_COLORS, RARITY_LABELS } from '../types/game';
 import { BattleView } from '../components/BattleView';
+import { LiveStage } from '../components/LiveStage';
 import { sound } from '../engine/sound';
+
+const EVENT_SHORT_LABELS: Record<string, string> = {
+  angel: 'Thiên Thần',
+  devil: 'Ác Quỷ',
+  chest: 'Rương Báu',
+  campfire: 'Suối Nóng',
+  merchant: 'Thương Nhân',
+  wheel: 'Vòng Quay',
+};
 
 export const AdventureScreen: React.FC = () => {
   const run = usePlayerStore((s) => s.activeRun);
@@ -15,15 +25,55 @@ export const AdventureScreen: React.FC = () => {
   const finishAdventureBattle = usePlayerStore((s) => s.finishAdventureBattle);
   const endAdventureRun = usePlayerStore((s) => s.endAdventureRun);
   const getStats = usePlayerStore((s) => s.getStats);
+
+  const companions = usePlayerStore((s) => s.companions);
+  const equippedPetId = usePlayerStore((s) => s.equippedPetId);
+  const equippedHeroIds = usePlayerStore((s) => s.equippedHeroIds);
+  const equippedMountId = usePlayerStore((s) => s.equippedMountId);
+  const equippedArtifactId = usePlayerStore((s) => s.equippedArtifactId);
+
+  const [walking, setWalking] = useState(false);
+  const [autoWalk, setAutoWalk] = useState(false);
+
   const stats = useMemo(() => getStats(true), [getStats, run]);
+
+  const pet = equippedPetId ? companions[equippedPetId] : undefined;
+  const heroes = equippedHeroIds
+    .map((id) => companions[id])
+    .filter((c): c is OwnedCompanion => Boolean(c));
+  const mount = equippedMountId ? companions[equippedMountId] : undefined;
+  const artifact = equippedArtifactId ? companions[equippedArtifactId] : undefined;
+
+  // Trigger walking animation -> then advance day
+  const triggerStepForward = () => {
+    if (walking || !run || run.status !== 'exploring') return;
+    setWalking(true);
+    window.setTimeout(() => {
+      setWalking(false);
+      advanceAdventureDay();
+    }, 620);
+  };
+
+  // Auto-walk loop when enabled and exploring
+  useEffect(() => {
+    if (!autoWalk || walking || !run || run.status !== 'exploring') return;
+    const t = window.setTimeout(() => {
+      triggerStepForward();
+    }, 320);
+    return () => window.clearTimeout(t);
+  }, [autoWalk, walking, run]);
+
+  // Stop auto-walk on end of run
+  useEffect(() => {
+    if (!run || run.status === 'victory' || run.status === 'defeat') {
+      setAutoWalk(false);
+    }
+  }, [run?.status]);
 
   if (!run) {
     return (
       <div className="rpg-card" style={{ textAlign: 'center', padding: 24 }}>
-        <div style={{ fontSize: 36 }}>🗺️</div>
-        <div className="font-display" style={{ fontSize: 18, marginTop: 6 }}>
-          Chưa có chuyến phiêu lưu nào đang diễn ra
-        </div>
+        <div style={{ fontSize: 40 }}>🗺️</div>
         <button
           type="button"
           className="btn-rpg btn-green"
@@ -37,122 +87,157 @@ export const AdventureScreen: React.FC = () => {
   }
 
   const chapter = getChapter(run.chapterId);
-  const hpPct = Math.max(0, Math.min(100, (run.hp / run.maxHp) * 100));
   const dayPct = Math.max(0, Math.min(100, (run.day / run.maxDays) * 100));
   const skillEntries = Object.entries(run.skills);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-      {/* Top Run Status Bar */}
-      <div className="rpg-card-warm" style={{ padding: '10px 12px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div>
-            <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--ink-muted)' }}>
-              CHƯƠNG {chapter.id} · {chapter.icon} {chapter.name}
-            </div>
-            <div className="font-display" style={{ fontSize: 18, fontWeight: 800 }}>
-              Ngày {run.day} / {run.maxDays} · Lv.{run.level}
-            </div>
-          </div>
-          <button
-            type="button"
-            className="btn-rpg btn-ghost btn-sm"
-            onClick={() => {
-              sound.playClick();
-              endAdventureRun();
-            }}
-            title="Rút lui về Trang chủ"
-          >
-            <LogOut size={14} /> Rời đi
-          </button>
-        </div>
-
-        {/* Day progress */}
-        <div style={{ marginTop: 6 }}>
-          <div className="bar-track" style={{ height: 8 }}>
-            <div
-              className="bar-fill"
-              style={{
-                width: `${dayPct}%`,
-                background: 'linear-gradient(90deg, #ff922b, #ffd43b)',
-              }}
-            />
-          </div>
-        </div>
-
-        {/* HP + Stats */}
-        <div style={{ marginTop: 8, display: 'flex', alignItems: 'center', gap: 10 }}>
-          <div style={{ flex: 1 }}>
-            <div className="bar-track" style={{ height: 12 }}>
-              <div
-                className="bar-fill"
-                style={{
-                  width: `${hpPct}%`,
-                  background: hpPct > 30 ? 'linear-gradient(90deg, #40c057, #74b816)' : '#fa5252',
-                }}
-              />
-            </div>
-            <div style={{ fontSize: 11, fontWeight: 700, marginTop: 2 }}>
-              ❤️ {run.hp} / {run.maxHp} · ⚔️ {stats.atk} · 🛡️ {stats.def}
-            </div>
-          </div>
-          <div
-            style={{
-              fontSize: 11,
-              fontWeight: 700,
-              background: '#fff9ed',
-              padding: '4px 8px',
-              borderRadius: 9,
-              border: '1px solid #dcc08f',
-            }}
-          >
-            🪙 +{run.runGold} · 💎 +{run.runGems}
-          </div>
-        </div>
-
-        {/* Active skills chips */}
-        {skillEntries.length > 0 && (
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 8 }}>
-            {skillEntries.map(([id, stack]) => {
-              const sk = SKILL_MAP[id];
-              if (!sk) return null;
-              const col = RARITY_COLORS[sk.rarity];
-              return (
-                <span
-                  key={id}
-                  className="pill"
-                  style={{
-                    background: col.bg,
-                    color: col.text,
-                    border: `1px solid ${col.border}`,
-                  }}
-                >
-                  {sk.icon} {sk.name} {stack > 1 ? `x${stack}` : ''}
-                </span>
-              );
-            })}
-          </div>
-        )}
-      </div>
-
-      {/* Main Dynamic Area */}
+      {/* TOP LIVING STAGE (Either BattleView or Exploring/Event LiveStage) */}
       {run.status === 'in_battle' && run.activeBattle ? (
         <BattleView
           battle={run.activeBattle}
-          title={run.pendingEvent?.title ?? 'Chiến đấu'}
+          title={`N.${run.day}/${run.maxDays}`}
+          chapterId={chapter.id}
+          autoContinue={autoWalk}
           onFinish={finishAdventureBattle}
         />
-      ) : run.status === 'choosing_skill' ? (
-        <div className="rpg-card-warm" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <div style={{ textAlign: 'center' }}>
-            <div className="font-display" style={{ fontSize: 19, fontWeight: 800, color: '#8e24aa' }}>
-              <Sparkles size={17} style={{ verticalAlign: -3 }} /> CHỌN 1 TRONG 3 KỸ NĂNG
+      ) : (
+        <LiveStage
+          chapterId={chapter.id}
+          walking={walking}
+          playerPose={
+            walking
+              ? 'walk'
+              : run.status === 'victory'
+                ? 'victory'
+                : run.status === 'defeat'
+                  ? 'defeat'
+                  : 'idle'
+          }
+          playerHp={run.hp}
+          playerMaxHp={run.maxHp}
+          playerShield={run.shield}
+          pet={pet}
+          heroes={heroes}
+          mount={mount}
+          artifact={artifact}
+          eventProp={
+            run.status === 'event_choice' && run.pendingEvent
+              ? {
+                  type: run.pendingEvent.type,
+                  icon: run.pendingEvent.icon,
+                  label: EVENT_SHORT_LABELS[run.pendingEvent.type] ?? run.pendingEvent.title,
+                }
+              : null
+          }
+          height={252}
+          topLeftSlot={
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+              <span
+                style={{
+                  background: 'rgba(34, 18, 8, 0.8)',
+                  color: '#ffe066',
+                  border: '1px solid rgba(255,212,59,0.55)',
+                  borderRadius: 999,
+                  padding: '3px 10px',
+                  fontSize: 11.5,
+                  fontWeight: 800,
+                }}
+              >
+                {chapter.icon} Ngày {run.day}/{run.maxDays} · Lv.{run.level}
+              </span>
+              <div className="bar-track" style={{ width: 122, height: 6, background: 'rgba(0,0,0,0.4)' }}>
+                <div
+                  className="bar-fill"
+                  style={{ width: `${dayPct}%`, background: 'linear-gradient(90deg, #ff922b, #ffd43b)' }}
+                />
+              </div>
             </div>
-            <div style={{ fontSize: 12, color: 'var(--ink-muted)' }}>
-              Kỹ năng có hiệu lực suốt chuyến phiêu lưu này
+          }
+          topRightSlot={
+            <div style={{ display: 'flex', gap: 5 }}>
+              <span
+                style={{
+                  background: 'rgba(34, 18, 8, 0.78)',
+                  color: '#fff',
+                  borderRadius: 999,
+                  padding: '4px 8px',
+                  fontSize: 11,
+                  fontWeight: 800,
+                }}
+              >
+                🪙{run.runGold} · 💎{run.runGems}
+              </span>
+              <button
+                type="button"
+                className="btn-rpg btn-ghost btn-sm"
+                style={{ padding: '4px 7px' }}
+                onClick={() => {
+                  sound.playClick();
+                  endAdventureRun();
+                }}
+                aria-label="Rời đi"
+              >
+                <LogOut size={13} />
+              </button>
             </div>
-          </div>
+          }
+        />
+      )}
 
+      {/* Compact Stats & Active Skill Icon Bar */}
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 6,
+          padding: '6px 10px',
+          borderRadius: 12,
+          background: '#f6ebd4',
+          border: '1.5px solid #dec499',
+          fontSize: 11.5,
+          fontWeight: 800,
+          overflowX: 'auto',
+        }}
+      >
+        <div style={{ display: 'flex', gap: 9, whiteSpace: 'nowrap' }}>
+          <span>⚔️ {stats.atk}</span>
+          <span>🛡️ {stats.def}</span>
+          <span>⚡ {stats.speed}</span>
+        </div>
+        <div style={{ display: 'flex', gap: 4 }}>
+          {skillEntries.map(([id, stack]) => {
+            const sk = SKILL_MAP[id];
+            if (!sk) return null;
+            const col = RARITY_COLORS[sk.rarity];
+            return (
+              <span
+                key={id}
+                title={`${sk.name} Lv.${stack}`}
+                style={{
+                  background: col.bg,
+                  border: `1.5px solid ${col.border}`,
+                  borderRadius: 8,
+                  padding: '1px 5px',
+                  fontSize: 12,
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {sk.icon}
+                {stack > 1 ? <sub style={{ fontWeight: 900 }}>{stack}</sub> : null}
+              </span>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* DYNAMIC ACTION AREA (Clean, concise, visual-first) */}
+      {run.status === 'choosing_skill' && (
+        <div className="rpg-card-warm" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div className="font-display" style={{ textAlign: 'center', fontSize: 17, color: '#8e24aa' }}>
+            <Sparkles size={15} style={{ verticalAlign: -2 }} /> CHỌN KỸ NĂNG
+          </div>
           {run.skillChoices.map((skId) => {
             const sk = SKILL_MAP[skId];
             if (!sk) return null;
@@ -171,8 +256,8 @@ export const AdventureScreen: React.FC = () => {
                   alignItems: 'center',
                   gap: 10,
                   textAlign: 'left',
-                  padding: '10px 12px',
-                  borderRadius: 14,
+                  padding: '9px 11px',
+                  borderRadius: 13,
                   border: `2px solid ${col.border}`,
                   background: col.bg,
                   cursor: 'pointer',
@@ -181,14 +266,14 @@ export const AdventureScreen: React.FC = () => {
               >
                 <div
                   style={{
-                    fontSize: 28,
-                    width: 46,
-                    height: 46,
-                    borderRadius: 12,
+                    fontSize: 26,
+                    width: 42,
+                    height: 42,
+                    borderRadius: 11,
                     background: '#fff',
+                    border: `1.5px solid ${col.border}`,
                     display: 'grid',
                     placeItems: 'center',
-                    border: `1.5px solid ${col.border}`,
                     flexShrink: 0,
                   }}
                 >
@@ -197,19 +282,16 @@ export const AdventureScreen: React.FC = () => {
                 <div style={{ flex: 1 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                     <strong style={{ fontSize: 14, color: 'var(--ink)' }}>{sk.name}</strong>
-                    <span
-                      className="pill"
-                      style={{ background: col.badge, color: '#fff', fontSize: 10 }}
-                    >
+                    <span className="pill" style={{ background: col.badge, color: '#fff', fontSize: 9.5 }}>
                       {RARITY_LABELS[sk.rarity]}
                     </span>
                     {owned > 0 && (
-                      <span style={{ fontSize: 11, fontWeight: 700, color: col.text }}>
-                        Lv.{owned} → {owned + 1}
+                      <span style={{ fontSize: 11, fontWeight: 800, color: col.text }}>
+                        +{owned + 1}
                       </span>
                     )}
                   </div>
-                  <div style={{ fontSize: 12, color: 'var(--ink-muted)', marginTop: 2 }}>
+                  <div style={{ fontSize: 11.5, color: 'var(--ink-muted)', marginTop: 2 }}>
                     {sk.description}
                   </div>
                 </div>
@@ -217,19 +299,14 @@ export const AdventureScreen: React.FC = () => {
             );
           })}
         </div>
-      ) : run.status === 'event_choice' && run.pendingEvent ? (
-        <div className="rpg-card-warm" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <div style={{ textAlign: 'center' }}>
-            <div style={{ fontSize: 40 }}>{run.pendingEvent.icon}</div>
-            <div className="font-display" style={{ fontSize: 19, fontWeight: 800 }}>
-              {run.pendingEvent.title}
-            </div>
-            <div style={{ fontSize: 13, color: 'var(--ink-muted)', marginTop: 4 }}>
-              {run.pendingEvent.description}
-            </div>
-          </div>
+      )}
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      {run.status === 'event_choice' && run.pendingEvent && (
+        <div className="rpg-card-warm" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div className="font-display" style={{ textAlign: 'center', fontSize: 17 }}>
+            {run.pendingEvent.icon} {run.pendingEvent.title}
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
             {run.pendingEvent.choices?.map((ch) => (
               <button
                 key={ch.id}
@@ -247,47 +324,38 @@ export const AdventureScreen: React.FC = () => {
                         ? 'btn-green'
                         : 'btn-ghost'
                 }`}
-                style={{
-                  flexDirection: 'column',
-                  alignItems: 'flex-start',
-                  padding: '10px 14px',
-                  textAlign: 'left',
-                }}
+                style={{ width: '100%', justifyContent: 'space-between', padding: '10px 14px' }}
               >
-                <span style={{ fontSize: 14.5 }}>{ch.label}</span>
-                <span style={{ fontSize: 11.5, opacity: 0.88, fontWeight: 500, fontFamily: 'Be Vietnam Pro' }}>
+                <span style={{ fontSize: 14 }}>{ch.label}</span>
+                <span style={{ fontSize: 11, opacity: 0.88, fontFamily: 'Be Vietnam Pro' }}>
                   {ch.detail}
                 </span>
               </button>
             ))}
           </div>
         </div>
-      ) : run.status === 'victory' || run.status === 'defeat' ? (
+      )}
+
+      {(run.status === 'victory' || run.status === 'defeat') && (
         <div
           className="rpg-card-warm"
           style={{
             textAlign: 'center',
-            padding: 18,
+            padding: 16,
             borderColor: run.status === 'victory' ? '#37b24d' : '#e03131',
           }}
         >
-          <div style={{ fontSize: 46 }}>{run.status === 'victory' ? '🏆' : '💫'}</div>
           <div
             className="font-display"
             style={{
               fontSize: 22,
-              fontWeight: 800,
               color: run.status === 'victory' ? '#2b8a3e' : '#c92a2a',
             }}
           >
-            {run.status === 'victory'
-              ? `HOÀN THÀNH ${chapter.name.toUpperCase()}!`
-              : `DỪNG CHÂN Ở NGÀY ${run.day}`}
+            {run.status === 'victory' ? `🏆 VƯỢT CHƯƠNG ${chapter.id}!` : `💫 DỪNG Ở NGÀY ${run.day}`}
           </div>
-          <div style={{ fontSize: 13, color: 'var(--ink-muted)', margin: '8px 0 14px' }}>
-            Chiến lợi phẩm mang về: <strong>🪙 {run.runGold}</strong> ·{' '}
-            <strong>💎 {run.runGems}</strong> · <strong>🗝️ {run.runKeys}</strong> ·{' '}
-            <strong>🪨 {run.runStones}</strong>
+          <div style={{ fontSize: 13.5, fontWeight: 800, margin: '8px 0 12px' }}>
+            🪙 {run.runGold} · 💎 {run.runGems} · 🗝️ {run.runKeys} · 🪨 {run.runStones}
           </div>
           <button
             type="button"
@@ -301,95 +369,67 @@ export const AdventureScreen: React.FC = () => {
             Về Trang chủ
           </button>
         </div>
-      ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          {/* Visual Travel Card */}
-          <div
-            style={{
-              borderRadius: 16,
-              border: '2px solid #b5834a',
-              backgroundImage: `linear-gradient(180deg, rgba(255,250,235,0.2), rgba(50,30,10,0.45)), url('assets/bg-meadow.jpg')`,
-              backgroundSize: 'cover',
-              backgroundPosition: 'center',
-              padding: 16,
-              display: 'flex',
-              alignItems: 'center',
-              gap: 12,
-            }}
-          >
-            <img
-              src="assets/capy-hero.jpg"
-              alt="Caby"
-              className="float-gentle"
-              style={{
-                width: 68,
-                height: 68,
-                borderRadius: '50%',
-                border: '3px solid #fff8e7',
-                objectFit: 'cover',
-              }}
-            />
-            <div style={{ color: '#fff', textShadow: '0 2px 5px rgba(0,0,0,0.6)' }}>
-              <div className="font-display" style={{ fontSize: 17, fontWeight: 800 }}>
-                {run.day + 1 >= run.maxDays
-                  ? '⚠️ Boss đang đợi phía trước!'
-                  : `Sẵn sàng bước sang Ngày ${run.day + 1}`}
-              </div>
-              <div style={{ fontSize: 12 }}>
-                Gặp quái, rương báu, thiên thần hay vòng quay may rủi?
-              </div>
-            </div>
-          </div>
+      )}
 
+      {run.status === 'exploring' && (
+        <div style={{ display: 'flex', gap: 8 }}>
           <button
             type="button"
             className={`btn-rpg btn-lg ${run.day + 1 >= run.maxDays ? 'btn-red' : 'btn-green'}`}
-            style={{ width: '100%' }}
+            style={{ flex: 2 }}
+            disabled={walking}
             onClick={() => {
               sound.playClick();
-              advanceAdventureDay();
+              triggerStepForward();
             }}
           >
-            <Footprints size={19} />
-            {run.day + 1 >= run.maxDays
-              ? `KHIÊU CHIẾN BOSS (Ngày ${run.maxDays})`
-              : `NGÀY TIẾP THEO (${run.day + 1}/${run.maxDays})`}
+            <Footprints size={18} />
+            {walking
+              ? 'Đang đi...'
+              : run.day + 1 >= run.maxDays
+                ? 'ĐẤU BOSS!'
+                : `ĐI TIẾP (${run.day + 1}/${run.maxDays})`}
+          </button>
+          <button
+            type="button"
+            className={`btn-rpg btn-lg ${autoWalk ? 'btn-orange' : 'btn-gold'}`}
+            style={{ flex: 1 }}
+            onClick={() => {
+              sound.playClick();
+              setAutoWalk((v) => !v);
+            }}
+          >
+            {autoWalk ? <Pause size={17} /> : <Play size={17} />}
+            {autoWalk ? 'Dừng' : 'Tự đi'}
           </button>
         </div>
       )}
 
-      {/* Adventure Journal Log */}
-      <div className="rpg-card" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-        <div style={{ fontSize: 11.5, fontWeight: 800, color: 'var(--ink-muted)' }}>
-          NHẬT KÝ PHIÊU LƯU
-        </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 5, maxHeight: 190, overflowY: 'auto' }}>
-          {run.logs.slice(0, 14).map((entry, idx) => (
+      {/* Ultra-compact 3-line Recent Log Strip (instead of huge text wall) */}
+      {run.status === 'exploring' && run.logs.length > 0 && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+          {run.logs.slice(0, 3).map((entry, idx) => (
             <div
               key={`${entry.day}-${idx}`}
               style={{
-                fontSize: 12.5,
-                padding: '6px 9px',
+                fontSize: 12,
+                padding: '5px 9px',
                 borderRadius: 9,
-                background:
-                  entry.tone === 'boss'
-                    ? '#ffe3e3'
-                    : entry.tone === 'skill'
-                      ? '#f3d9fa'
-                      : entry.tone === 'good'
-                        ? '#ebfbee'
-                        : entry.tone === 'bad'
-                          ? '#fff4e6'
-                          : '#f8f0df',
+                background: idx === 0 ? '#fff9ed' : 'rgba(255,249,237,0.65)',
+                border: '1px solid #e6d2ad',
+                whiteSpace: 'nowrap',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                opacity: idx === 0 ? 1 : 0.78,
               }}
             >
-              <strong style={{ marginRight: 6, color: 'var(--ink-muted)' }}>N.{entry.day}</strong>
-              <span style={{ marginRight: 5 }}>{entry.icon}</span>
+              <strong style={{ marginRight: 5, color: 'var(--ink-muted)' }}>N.{entry.day}</strong>
+              <span style={{ marginRight: 4 }}>{entry.icon}</span>
               <span>{entry.text}</span>
             </div>
           ))}
         </div>
-      </div>
+      )}
     </div>
   );
 };

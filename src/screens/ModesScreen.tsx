@@ -47,26 +47,19 @@ export const ModesScreen: React.FC = () => {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-      <div className="rpg-banner-dark">
-        <div className="font-display" style={{ fontSize: 19 }}>
-          🏰 Chế Độ Thử Thách & Săn Kho Báu
+      <div className="rpg-banner-dark" style={{ padding: '10px 12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div className="font-display" style={{ fontSize: 18 }}>
+          🏰 Chế Độ Thử Thách
         </div>
-        <div style={{ fontSize: 12, opacity: 0.86 }}>
-          Không tốn thể lực · Kiếm thêm Kim Cương, Xu Sự Kiện & Đá Nâng Cấp mỗi ngày!
-        </div>
+        <span style={{ fontSize: 11, opacity: 0.85 }}>Không tốn ⚡</span>
       </div>
 
-      {/* Tower */}
       <ModeCard
-        icon={<Trophy size={22} color="#e67700" />}
-        title={`Tháp Thử Thách — Tầng ${towerFloor}`}
-        desc={
-          towerFloor % 5 === 0
-            ? 'Tầng BOSS! Vượt qua nhận thưởng lớn Kim Cương, Chìa & Xu Sự Kiện.'
-            : 'Leo tầng không giới hạn, càng lên cao thưởng càng lớn.'
-        }
-        badge={`Tầng ${towerFloor}`}
-        btnLabel="Khiêu chiến"
+        icon={<Trophy size={20} color="#e67700" />}
+        title={`Tháp Thử Thách`}
+        desc={towerFloor % 5 === 0 ? 'Tầng BOSS · 💎 🗝️ 🪙' : '💎 + 🪙 + 🪨'}
+        badge={`T.${towerFloor}`}
+        btnLabel="Đánh"
         btnClass="btn-orange"
         onAction={() => {
           sound.playClick();
@@ -74,12 +67,11 @@ export const ModesScreen: React.FC = () => {
         }}
       />
 
-      {/* Weekly Boss */}
       <ModeCard
-        icon={<Flame size={22} color="#d92b2b" />}
-        title="Boss Tuần — Hỏa Long Ignis"
-        desc={`Kỷ lục sát thương: ${formatNumber(weeklyBossBestDamage)}. Đánh càng nhiều sát thương thưởng càng khủng!`}
-        badge={`Lượt: ${bossMax - bossUsed}/${bossMax}`}
+        icon={<Flame size={20} color="#d92b2b" />}
+        title="Boss Tuần — Ignis"
+        desc={`Kỷ lục: ${formatNumber(weeklyBossBestDamage)} ST`}
+        badge={`${bossMax - bossUsed}/${bossMax}`}
         btnLabel="Đánh Boss"
         btnClass="btn-red"
         disabled={bossUsed >= bossMax}
@@ -89,13 +81,12 @@ export const ModesScreen: React.FC = () => {
         }}
       />
 
-      {/* AI Arena */}
       <ModeCard
-        icon={<Swords size={22} color="#1c7ed6" />}
-        title="Đấu Trường Capy (AI)"
-        desc={`Hạng hiện tại: #${arenaRank}. Đấu với các đối thủ Capybara máy tạo để leo lên #1!`}
-        badge={`Hạng #${arenaRank}`}
-        btnLabel="So tài ngay"
+        icon={<Swords size={20} color="#1c7ed6" />}
+        title="Đấu Trường AI"
+        desc="Leo hạng nhận 💎 + 🎟️"
+        badge={`#${arenaRank}`}
+        btnLabel="So tài"
         btnClass="btn-blue"
         onAction={() => {
           sound.playClick();
@@ -103,13 +94,12 @@ export const ModesScreen: React.FC = () => {
         }}
       />
 
-      {/* Dungeon */}
       <ModeCard
-        icon={<ShieldAlert size={22} color="#7b1fa2" />}
-        title="Ngục Tối Tài Nguyên"
-        desc="Quét nhanh bản đồ ngục tối nhận Vàng, Đá nâng cấp, Kim Cương và Chìa khóa."
-        badge={`Lượt: ${dungeonMax - dungeonUsed}/${dungeonMax}`}
-        btnLabel="Quét Ngục Tối"
+        icon={<ShieldAlert size={20} color="#7b1fa2" />}
+        title="Ngục Tối"
+        desc="Quét nhanh 🪨 + 🗝️ + 💎"
+        badge={`${dungeonMax - dungeonUsed}/${dungeonMax}`}
+        btnLabel="Quét"
         btnClass="btn-purple"
         disabled={dungeonUsed >= dungeonMax}
         onAction={() => {
@@ -118,13 +108,12 @@ export const ModesScreen: React.FC = () => {
         }}
       />
 
-      {/* Treasure Dig */}
       <ModeCard
-        icon={<Pickaxe size={22} color="#2b8a3e" />}
-        title="Đào Kho Báu Tượng Vàng"
-        desc="Phá đá săn Tượng Vàng Capybara, Trứng thú và Kim Cương bất ngờ!"
-        badge={`Lượt: ${5 - digsUsed}/5`}
-        btnLabel="Đào ngay! ⛏️"
+        icon={<Pickaxe size={20} color="#2b8a3e" />}
+        title="Đào Kho Báu"
+        desc="Săn Tượng Vàng 💎 🥚 🪙"
+        badge={`${5 - digsUsed}/5`}
+        btnLabel="Đào ⛏️"
         btnClass="btn-green"
         disabled={digsUsed >= 5}
         onAction={() => {
@@ -146,13 +135,16 @@ const ModeCard: React.FC<{
   disabled?: boolean;
   onAction: () => void;
 }> = ({ icon, title, desc, badge, btnLabel, btnClass, disabled, onAction }) => (
-  <div className="rpg-card-warm" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
+  <div
+    className="rpg-card-warm"
+    style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '10px 11px' }}
+  >
+    <div style={{ display: 'flex', alignItems: 'center', gap: 9, minWidth: 0 }}>
       <div
         style={{
-          width: 44,
-          height: 44,
-          borderRadius: 12,
+          width: 40,
+          height: 40,
+          borderRadius: 11,
           background: '#fff',
           border: '2px solid #dfc192',
           display: 'grid',
@@ -162,14 +154,14 @@ const ModeCard: React.FC<{
       >
         {icon}
       </div>
-      <div style={{ flex: 1 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
-          <strong style={{ fontSize: 14.5 }}>{title}</strong>
-          <span className="pill" style={{ background: '#efe0c1', color: 'var(--wood-dark)' }}>
+      <div style={{ minWidth: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+          <strong style={{ fontSize: 13.5 }}>{title}</strong>
+          <span className="pill" style={{ background: '#efe0c1', color: 'var(--wood-dark)', fontSize: 10 }}>
             {badge}
           </span>
         </div>
-        <div style={{ fontSize: 12, color: 'var(--ink-muted)', marginTop: 3 }}>{desc}</div>
+        <div style={{ fontSize: 11.5, color: 'var(--ink-muted)', marginTop: 1 }}>{desc}</div>
       </div>
     </div>
     <button
@@ -177,7 +169,7 @@ const ModeCard: React.FC<{
       className={`btn-rpg ${btnClass} btn-sm`}
       disabled={disabled}
       onClick={onAction}
-      style={{ alignSelf: 'flex-end', minWidth: 130 }}
+      style={{ flexShrink: 0, minWidth: 82 }}
     >
       {btnLabel}
     </button>

@@ -203,8 +203,8 @@ export const CompanionsScreen: React.FC = () => {
                         </span>
                       )}
                     </div>
-                    <div style={{ fontSize: 11.5, color: 'var(--ink-muted)', marginTop: 2 }}>
-                      <strong>{tpl.skillName}:</strong> {tpl.skillDesc}
+                    <div style={{ fontSize: 11, color: 'var(--ink-muted)', marginTop: 2 }}>
+                      ✨ <strong>{tpl.skillName}</strong>
                     </div>
                     <div style={{ fontSize: 11.5, fontWeight: 700, marginTop: 3 }}>
                       ⚔️ {stats ? stats.atk : tpl.baseAtk} · ❤️ {stats ? stats.hp : tpl.baseHp} · 🛡️{' '}
@@ -271,9 +271,7 @@ export const CompanionsScreen: React.FC = () => {
                     )}
                   </div>
                 ) : (
-                  <div style={{ fontSize: 11.5, fontStyle: 'italic', color: 'var(--ink-muted)' }}>
-                    Chưa sở hữu — Chiêu mộ tại Gacha hoặc nhận qua sự kiện!
-                  </div>
+                  <div style={{ fontSize: 11, color: 'var(--ink-muted)' }}>🔒 Mở khóa qua Gacha / Sự kiện</div>
                 )}
               </div>
             );

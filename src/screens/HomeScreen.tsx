@@ -1,9 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Clock, Gift, Play, Shield, Sparkles, Swords, Zap } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Clock, Gift, Play, Sparkles } from 'lucide-react';
+import { OwnedCompanion } from '../types/game';
 import { usePlayerStore } from '../store/playerStore';
 import { CHAPTERS } from '../data/chapters';
 import { calculateIdleIncome, formatNumber } from '../engine/economy';
 import { getVipConfigForTotalVnd } from '../engine/topup';
+import { LiveStage } from '../components/LiveStage';
 import { sound } from '../engine/sound';
 
 interface HomeScreenProps {
@@ -60,11 +62,15 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       totalTopUpVnd,
     ]
   );
-  const power = useMemo(
-    () => getCombatPower(),
-    [getCombatPower, stats]
-  );
+  const power = useMemo(() => getCombatPower(), [getCombatPower, stats]);
   const vip = getVipConfigForTotalVnd(totalTopUpVnd);
+
+  const pet = equippedPetId ? companions[equippedPetId] : undefined;
+  const heroes = equippedHeroIds
+    .map((id) => companions[id])
+    .filter((c): c is OwnedCompanion => Boolean(c));
+  const mount = equippedMountId ? companions[equippedMountId] : undefined;
+  const artifact = equippedArtifactId ? companions[equippedArtifactId] : undefined;
 
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
@@ -90,9 +96,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       return;
     }
     const res = startAdventure(chapter.id);
-    if (!res.ok && res.error) {
-      pushToast(res.error, 'error');
-    }
+    if (!res.ok && res.error) pushToast(res.error, 'error');
   };
 
   const offerRemainingSec =
@@ -101,45 +105,39 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       : 0;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 11 }}>
-      {/* Scenic Capy Hero Stage */}
-      <div
-        style={{
-          position: 'relative',
-          borderRadius: 20,
-          overflow: 'hidden',
-          border: '2.5px solid #96612b',
-          minHeight: 245,
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'space-between',
-          padding: 12,
-          backgroundImage: `linear-gradient(180deg, rgba(28,46,20,0.22) 0%, rgba(28,46,20,0.12) 45%, rgba(42,26,11,0.78) 100%), url('assets/bg-meadow.jpg')`,
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-          boxShadow: '0 8px 20px rgba(60,38,20,0.25)',
-        }}
-      >
-        {/* Top Row: Power badge + Side Event Buttons */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      {/* LIVE ANIMATED CAPYBARA WORLD STAGE */}
+      <LiveStage
+        chapterId={chapter.id}
+        walking={false}
+        playerPose="idle"
+        playerHp={stats.hp}
+        playerMaxHp={stats.hp}
+        pet={pet}
+        heroes={heroes}
+        mount={mount}
+        artifact={artifact}
+        height={264}
+        topLeftSlot={
           <div
             style={{
-              background: 'rgba(42, 24, 10, 0.82)',
+              background: 'rgba(38, 22, 10, 0.82)',
               color: '#fff6e0',
               border: '1.5px solid #ffd43b',
               borderRadius: 12,
-              padding: '5px 10px',
+              padding: '4px 10px',
             }}
           >
-            <div style={{ fontSize: 10, color: '#ffd43b', fontWeight: 700 }}>
+            <div style={{ fontSize: 9.5, color: '#ffd43b', fontWeight: 800 }}>
               LV.{playerLevel} · LỰC CHIẾN
             </div>
-            <div className="font-display" style={{ fontSize: 19, fontWeight: 800, lineHeight: 1.1 }}>
+            <div className="font-display" style={{ fontSize: 18, fontWeight: 800, lineHeight: 1.1 }}>
               ⚔️ {formatNumber(power)}
             </div>
           </div>
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        }
+        topRightSlot={
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 5, alignItems: 'flex-end' }}>
             <button
               type="button"
               onClick={() => {
@@ -147,9 +145,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 onOpenQuests();
               }}
               className="btn-rpg btn-gold btn-sm"
-              style={{ position: 'relative' }}
+              style={{ position: 'relative', padding: '5px 9px' }}
             >
-              <Gift size={14} /> Nhiệm vụ & 7 Ngày
+              <Gift size={13} /> Quà & NV
               {claimableQuests > 0 && (
                 <span
                   style={{
@@ -179,9 +177,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   onOpenFirstTopUp();
                 }}
                 className="btn-rpg btn-purple btn-sm"
+                style={{ padding: '5px 9px' }}
               >
-                <Sparkles size={14} />
-                {firstTopUpUnlocked ? 'Nhận Quà Nạp Đầu!' : 'Quà Nạp Đầu'}
+                <Sparkles size={13} /> {firstTopUpUnlocked ? 'Nhận Nạp Đầu!' : 'Nạp Đầu'}
               </button>
             )}
 
@@ -203,72 +201,37 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   });
                 }}
                 className="btn-rpg btn-red btn-sm"
+                style={{ padding: '5px 9px' }}
               >
-                <Clock size={13} /> {limitedOffer.discountBadge}{' '}
-                {Math.floor(offerRemainingSec / 60)}p
+                <Clock size={12} /> {limitedOffer.discountBadge} {Math.floor(offerRemainingSec / 60)}p
               </button>
             )}
           </div>
-        </div>
+        }
+      />
 
-        {/* Center Floating Chibi Capybara */}
-        <div
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            margin: '8px 0',
-          }}
-        >
-          <div
-            className="float-gentle"
-            style={{
-              width: 112,
-              height: 112,
-              borderRadius: '50%',
-              border: '4px solid #fff8e7',
-              overflow: 'hidden',
-              boxShadow: '0 10px 26px rgba(0,0,0,0.38)',
-              background: '#fff3d6',
-            }}
-          >
-            <img
-              src="assets/capy-hero.jpg"
-              alt="Capybara Dũng Sĩ"
-              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-            />
-          </div>
-        </div>
-
-        {/* Bottom Stats Ribbon inside Stage */}
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(4, 1fr)',
-            gap: 6,
-            background: 'rgba(38, 22, 10, 0.78)',
-            borderRadius: 12,
-            padding: '6px 8px',
-            color: '#fff6e4',
-            fontSize: 11.5,
-            fontWeight: 700,
-            textAlign: 'center',
-          }}
-        >
-          <div>
-            <Swords size={12} style={{ verticalAlign: -2 }} /> {formatNumber(stats.atk)}
-          </div>
-          <div>❤️ {formatNumber(stats.hp)}</div>
-          <div>
-            <Shield size={12} style={{ verticalAlign: -2 }} /> {formatNumber(stats.def)}
-          </div>
-          <div>
-            <Zap size={12} style={{ verticalAlign: -2 }} /> {stats.speed}
-          </div>
-        </div>
+      {/* Compact 1-Line Stats Strip */}
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(4, 1fr)',
+          gap: 6,
+          background: '#f5e7cb',
+          border: '1.5px solid #dec499',
+          borderRadius: 12,
+          padding: '6px 8px',
+          fontSize: 12,
+          fontWeight: 800,
+          textAlign: 'center',
+        }}
+      >
+        <span>⚔️ {formatNumber(stats.atk)}</span>
+        <span>❤️ {formatNumber(stats.hp)}</span>
+        <span>🛡️ {formatNumber(stats.def)}</span>
+        <span>⚡ {stats.speed}</span>
       </div>
 
-      {/* Chapter Selector & Main Adventure CTA */}
+      {/* Clean Chapter Picker + Big Play CTA */}
       <div className="rpg-card-warm" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
           <button
@@ -284,17 +247,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </button>
 
           <div style={{ textAlign: 'center', flex: 1 }}>
-            <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--ink-muted)' }}>
-              CHƯƠNG {chapter.id} / {CHAPTERS.length} · {chapter.days} NGÀY
+            <div className="font-display" style={{ fontSize: 19, fontWeight: 800 }}>
+              {chapter.icon} Ch.{chapter.id}: {chapter.name}
               {chapter.id <= highestChapterCleared && (
-                <span style={{ color: '#2b8a3e', marginLeft: 6 }}>✓ Đã vượt</span>
+                <span style={{ color: '#2b8a3e', marginLeft: 5 }}>✓</span>
               )}
             </div>
-            <div className="font-display" style={{ fontSize: 19, fontWeight: 800 }}>
-              {chapter.icon} {chapter.name}
-            </div>
-            <div style={{ fontSize: 11.5, color: 'var(--ink-muted)' }}>
-              {chapter.subtitle} · Đề xuất ⚔️ {formatNumber(chapter.recommendedPower)}
+            <div style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--ink-muted)' }}>
+              {chapter.days} ngày · Đề xuất ⚔️ {formatNumber(chapter.recommendedPower)}
             </div>
           </div>
 
@@ -320,89 +280,70 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         >
           <Play size={18} fill="currentColor" />
           {activeRun
-            ? `Tiếp tục Phiêu Lưu (Ngày ${activeRun.day}/${activeRun.maxDays})`
+            ? `TIẾP TỤC (N.${activeRun.day}/${activeRun.maxDays})`
             : isLocked
-              ? `Cần vượt Chương ${chapter.id - 1}`
-              : `PHIÊU LƯU NGAY (⚡ ${chapter.staminaCost})`}
+              ? `KHÓA · VƯỢT CH.${chapter.id - 1}`
+              : `PHIÊU LƯU NGAY (⚡${chapter.staminaCost})`}
         </button>
       </div>
 
-      {/* Idle / AFK Income Card */}
-      <div
-        className="rpg-card"
-        style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}
-      >
-        <div>
-          <div style={{ fontSize: 13, fontWeight: 800 }}>
-            ⛺ Thu nhập treo máy ({Math.min(12, idle.cappedHours).toFixed(1)}h / 12h)
-          </div>
-          <div style={{ fontSize: 12, color: 'var(--ink-muted)', marginTop: 2 }}>
-            🪙 +{formatNumber(idle.gold)} · 🪨 +{idle.upgradeStones} Đá
-            {idle.equipKeys > 0 ? ` · 🗝️ +${idle.equipKeys}` : ''}
-            {vip.idleBonusPct > 0 && (
-              <span style={{ color: '#e67700', fontWeight: 700 }}>
-                {' '}
-                (VIP +{vip.idleBonusPct}%)
-              </span>
-            )}
-          </div>
-        </div>
+      {/* Compact Idle Reward + Gacha Keys Row */}
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
         <button
           type="button"
-          className="btn-rpg btn-gold btn-sm"
+          className="rpg-card"
           onClick={() => {
             sound.playTing();
             claimIdleIncome();
           }}
+          style={{
+            cursor: 'pointer',
+            textAlign: 'left',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            padding: '10px 11px',
+            background: 'linear-gradient(180deg, #fff9e6, #f8e5b8)',
+            borderColor: '#e0a943',
+          }}
         >
-          Nhận quà
+          <div>
+            <div style={{ fontSize: 12.5, fontWeight: 800 }}>
+              ⛺ Treo máy ({Math.min(12, idle.cappedHours).toFixed(1)}h)
+            </div>
+            <div style={{ fontSize: 11.5, fontWeight: 700, color: '#9c5a00', marginTop: 2 }}>
+              🪙+{formatNumber(idle.gold)} · 🪨+{idle.upgradeStones}
+            </div>
+          </div>
+          <span className="pill" style={{ background: '#f59f00', color: '#fff' }}>
+            Nhận
+          </span>
         </button>
-      </div>
 
-      {/* Quick Resource Summary Strip */}
-      <div
-        className="rpg-card"
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(4, 1fr)',
-          gap: 6,
-          textAlign: 'center',
-          padding: '9px 8px',
-        }}
-      >
-        <QuickKeyChip icon="🗝️" label="Chìa" count={currencies.equipKeys} onClick={() => setActiveTab('gacha')} />
-        <QuickKeyChip icon="🥚" label="Trứng" count={currencies.petEggs} onClick={() => setActiveTab('gacha')} />
-        <QuickKeyChip icon="🎟️" label="Vé AH" count={currencies.heroTickets} onClick={() => setActiveTab('gacha')} />
-        <QuickKeyChip icon="🪙" label="Xu SK" count={currencies.eventCoins} onClick={() => setActiveTab('gacha')} />
+        <button
+          type="button"
+          className="rpg-card"
+          onClick={() => {
+            sound.playClick();
+            setActiveTab('gacha');
+          }}
+          style={{
+            cursor: 'pointer',
+            padding: '8px 10px',
+            display: 'grid',
+            gridTemplateColumns: '1fr 1fr',
+            gap: 4,
+            fontSize: 12,
+            fontWeight: 800,
+            color: 'var(--ink)',
+          }}
+        >
+          <span>🗝️ {currencies.equipKeys}</span>
+          <span>🥚 {currencies.petEggs}</span>
+          <span>🎟️ {currencies.heroTickets}</span>
+          <span>🪙 {currencies.eventCoins}</span>
+        </button>
       </div>
     </div>
   );
 };
-
-const QuickKeyChip: React.FC<{
-  icon: string;
-  label: string;
-  count: number;
-  onClick: () => void;
-}> = ({ icon, label, count, onClick }) => (
-  <button
-    type="button"
-    onClick={() => {
-      sound.playClick();
-      onClick();
-    }}
-    style={{
-      border: '1.5px solid #e2cba3',
-      background: '#fbf2e0',
-      borderRadius: 10,
-      padding: '6px 4px',
-      cursor: 'pointer',
-      color: 'var(--ink)',
-    }}
-  >
-    <div style={{ fontSize: 15 }}>
-      {icon} <strong>{count}</strong>
-    </div>
-    <div style={{ fontSize: 10.5, color: 'var(--ink-muted)', fontWeight: 700 }}>{label}</div>
-  </button>
-);

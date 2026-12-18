@@ -182,9 +182,6 @@ export const InventoryScreen: React.FC = () => {
                   </span>
                   <span style={{ fontSize: 12, fontWeight: 800 }}>Lv.{selectedItem.level}</span>
                 </div>
-                <div style={{ fontSize: 12, color: 'var(--ink-muted)', marginTop: 2 }}>
-                  {tpl.description}
-                </div>
                 <div style={{ fontSize: 12, fontWeight: 700, marginTop: 4 }}>
                   ⚔️ +{eqStats.atk} · ❤️ +{eqStats.hp} · 🛡️ +{eqStats.def}
                 </div>

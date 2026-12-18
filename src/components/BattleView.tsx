@@ -1,21 +1,43 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { FastForward, SkipForward } from 'lucide-react';
-import { BattleResult, BattleStep } from '../types/game';
+import { BattleResult, BattleStep, OwnedCompanion } from '../types/game';
 import { usePlayerStore } from '../store/playerStore';
 import { getVipConfigForTotalVnd } from '../engine/topup';
 import { sound } from '../engine/sound';
+import { ActiveVfxType, FloatingPopup, LiveStage } from './LiveStage';
+import { SpritePose } from './CapySprites';
 
 interface BattleViewProps {
   battle: BattleResult;
   title: string;
+  chapterId?: number;
   rewardText?: string;
+  autoContinue?: boolean;
   onFinish: () => void;
+}
+
+function resolveVfxForStep(step: BattleStep): ActiveVfxType {
+  if (step.actionType === 'dodge') return null;
+  if (step.actionType === 'revive') return 'revive';
+  if (step.actionType === 'heal') return 'heal';
+  if (step.actionType === 'shield') return 'shield';
+  if (step.actor === 'enemy') return 'enemy_slash';
+  if (step.actorName.includes('Sấm') || step.actorName.includes('Lôi') || step.actorIcon === '🌩️') {
+    return 'lightning';
+  }
+  if (step.actorName.includes('Phi Đao') || step.actorIcon === '🔪') return 'dagger';
+  if (step.actionType === 'burn' || step.actorIcon === '🔥') return 'fire';
+  if (step.actorName.includes('Băng') || step.actorIcon === '❄️') return 'frost';
+  if (step.actionType === 'crit' || step.actor === 'artifact') return 'crit_slash';
+  return 'slash';
 }
 
 export const BattleView: React.FC<BattleViewProps> = ({
   battle,
   title,
+  chapterId = 1,
   rewardText,
+  autoContinue = false,
   onFinish,
 }) => {
   const battleSpeed = usePlayerStore((s) => s.battleSpeed);
@@ -24,11 +46,31 @@ export const BattleView: React.FC<BattleViewProps> = ({
   const devEnabled = usePlayerStore((s) => s.dev.panelEnabled);
   const pushToast = usePlayerStore((s) => s.pushToast);
 
+  const companions = usePlayerStore((s) => s.companions);
+  const equippedPetId = usePlayerStore((s) => s.equippedPetId);
+  const equippedHeroIds = usePlayerStore((s) => s.equippedHeroIds);
+  const equippedMountId = usePlayerStore((s) => s.equippedMountId);
+  const equippedArtifactId = usePlayerStore((s) => s.equippedArtifactId);
+
+  const pet = equippedPetId ? companions[equippedPetId] : undefined;
+  const heroes = equippedHeroIds
+    .map((id) => companions[id])
+    .filter((c): c is OwnedCompanion => Boolean(c));
+  const mount = equippedMountId ? companions[equippedMountId] : undefined;
+  const artifact = equippedArtifactId ? companions[equippedArtifactId] : undefined;
+
   const vip = getVipConfigForTotalVnd(totalTopUpVnd);
   const canUse4x = vip.unlockSpeed4x || devEnabled;
 
   const [stepIdx, setStepIdx] = useState(0);
   const [done, setDone] = useState(battle.steps.length === 0);
+  const [playerPose, setPlayerPose] = useState<SpritePose>('idle');
+  const [enemyPose, setEnemyPose] = useState<SpritePose>('idle');
+  const [castingActor, setCastingActor] = useState<BattleStep['actor'] | null>(null);
+  const [activeVfx, setActiveVfx] = useState<ActiveVfxType>(null);
+  const [shake, setShake] = useState(false);
+  const [popups, setPopups] = useState<FloatingPopup[]>([]);
+  const popupIdRef = useRef(0);
 
   const currentStep: BattleStep | null =
     stepIdx > 0 ? battle.steps[Math.min(stepIdx - 1, battle.steps.length - 1)] : null;
@@ -36,16 +78,111 @@ export const BattleView: React.FC<BattleViewProps> = ({
   const playerHp = currentStep ? currentStep.playerHpAfter : battle.playerStart.hp;
   const playerShield = currentStep ? currentStep.playerShieldAfter : battle.playerStart.shield;
   const enemyHp = currentStep ? currentStep.enemyHpAfter : battle.enemyStart.hp;
+  const ragePct = Math.min(100, ((currentStep?.turn ?? 0) % 3) * 38 + 20);
+
+  const pushPopup = (side: FloatingPopup['side'], text: string, tone: FloatingPopup['tone']) => {
+    popupIdRef.current += 1;
+    const id = popupIdRef.current;
+    setPopups((prev) => [...prev.slice(-4), { id, side, text, tone }]);
+    window.setTimeout(() => {
+      setPopups((prev) => prev.filter((p) => p.id !== id));
+    }, 680);
+  };
 
   useEffect(() => {
-    if (done) return;
-    const intervalMs = battleSpeed === 4 ? 170 : battleSpeed === 2 ? 360 : 680;
-    const t = window.setTimeout(() => {
-      const next = stepIdx + 1;
-      const step = battle.steps[stepIdx];
-      if (step && step.damage > 0) {
-        sound.playHit(step.actionType === 'crit' || step.actionType === 'skill');
+    if (done) {
+      setPlayerPose(battle.victory ? 'victory' : 'defeat');
+      setEnemyPose(battle.victory ? 'defeat' : 'idle');
+      setActiveVfx(null);
+      setCastingActor(null);
+      if (autoContinue && battle.victory) {
+        const autoT = window.setTimeout(onFinish, 720);
+        return () => window.clearTimeout(autoT);
       }
+      return;
+    }
+
+    const intervalMs = battleSpeed === 4 ? 230 : battleSpeed === 2 ? 430 : 720;
+    const t = window.setTimeout(() => {
+      const step = battle.steps[stepIdx];
+      const next = stepIdx + 1;
+
+      if (step) {
+        const vfx = resolveVfxForStep(step);
+        setActiveVfx(vfx);
+        setCastingActor(step.actor === 'pet' || step.actor === 'hero' || step.actor === 'artifact' ? step.actor : null);
+
+        if (step.actionType === 'dodge') {
+          if (step.actor === 'enemy') {
+            setEnemyPose('attack');
+            setPlayerPose('dodge');
+            pushPopup('player', 'NÉ!', 'dodge');
+          } else {
+            setPlayerPose('attack');
+            setEnemyPose('dodge');
+            pushPopup('enemy', 'NÉ!', 'dodge');
+          }
+        } else if (step.actionType === 'revive') {
+          setPlayerPose('cast');
+          pushPopup('player', `TÁI SINH +${step.heal}`, 'heal');
+          sound.playTing();
+        } else if (step.actionType === 'heal') {
+          setPlayerPose('idle');
+          pushPopup('player', `+${step.heal}`, 'heal');
+        } else if (step.actionType === 'shield') {
+          setPlayerPose('idle');
+          pushPopup('player', `+${step.shieldGain} 🛡️`, 'shield');
+          if (step.damage > 0) {
+            setEnemyPose('hit');
+            pushPopup('enemy', `-${step.damage}`, 'skill');
+          }
+        } else if (step.actor === 'enemy') {
+          setEnemyPose('attack');
+          setPlayerPose('hit');
+          sound.playHit(step.actionType === 'crit' || step.actionType === 'skill');
+          pushPopup(
+            'player',
+            step.actionType === 'crit' ? `💥 -${step.damage}` : `-${step.damage}`,
+            step.actionType === 'crit' ? 'crit' : 'dmg'
+          );
+          if (step.actionType === 'crit' || step.actionType === 'skill') {
+            setShake(true);
+            window.setTimeout(() => setShake(false), 260);
+          }
+        } else {
+          // Player or Companion attacking enemy
+          setPlayerPose(step.actor === 'player' ? 'attack' : 'idle');
+          setEnemyPose('hit');
+          const isBig = step.actionType === 'crit' || step.actionType === 'skill';
+          sound.playHit(isBig);
+          const tag =
+            step.actionType === 'crit'
+              ? `💥 -${step.damage}!`
+              : step.actionType === 'combo'
+                ? `⚡ -${step.damage}`
+                : step.actionType === 'counter'
+                  ? `↩ -${step.damage}`
+                  : `-${step.damage}`;
+          pushPopup('enemy', tag, step.actionType === 'crit' ? 'crit' : isBig ? 'skill' : 'dmg');
+          if (step.heal > 0) {
+            pushPopup('player', `+${step.heal}`, 'heal');
+          }
+          if (isBig) {
+            setShake(true);
+            window.setTimeout(() => setShake(false), 260);
+          }
+        }
+
+        // Reset pose cleanly right before next beat
+        const resetMs = Math.max(150, intervalMs - 90);
+        window.setTimeout(() => {
+          setPlayerPose('idle');
+          setEnemyPose('idle');
+          setActiveVfx(null);
+          setCastingActor(null);
+        }, resetMs);
+      }
+
       if (next >= battle.steps.length) {
         setStepIdx(battle.steps.length);
         setDone(true);
@@ -55,23 +192,20 @@ export const BattleView: React.FC<BattleViewProps> = ({
         setStepIdx(next);
       }
     }, intervalMs);
+
     return () => window.clearTimeout(t);
-  }, [stepIdx, done, battleSpeed, battle]);
+  }, [stepIdx, done, battleSpeed, battle, autoContinue, onFinish]);
 
   const cycleSpeed = () => {
     sound.playClick();
-    if (battleSpeed === 1) {
-      setBattleSpeed(2);
-    } else if (battleSpeed === 2) {
-      if (canUse4x) {
-        setBattleSpeed(4);
-      } else {
-        pushToast('Tốc độ x4 mở khóa từ VIP 2!', 'info');
+    if (battleSpeed === 1) setBattleSpeed(2);
+    else if (battleSpeed === 2) {
+      if (canUse4x) setBattleSpeed(4);
+      else {
+        pushToast('Tốc độ x4 mở ở VIP 2', 'info');
         setBattleSpeed(1);
       }
-    } else {
-      setBattleSpeed(1);
-    }
+    } else setBattleSpeed(1);
   };
 
   const skipBattle = () => {
@@ -82,244 +216,82 @@ export const BattleView: React.FC<BattleViewProps> = ({
     else sound.playDefeat();
   };
 
-  const playerHpPct = Math.max(0, Math.min(100, (playerHp / battle.playerStart.maxHp) * 100));
-  const enemyHpPct = Math.max(0, Math.min(100, (enemyHp / battle.enemyStart.maxHp) * 100));
-  const playerHit = Boolean(currentStep && currentStep.actor === 'enemy' && currentStep.damage > 0);
-  const enemyHit = Boolean(currentStep && currentStep.actor !== 'enemy' && currentStep.damage > 0);
-
-  const visibleLogs = battle.steps.slice(Math.max(0, stepIdx - 5), stepIdx).reverse();
-
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-      {/* Header */}
-      <div
-        className="rpg-banner-dark"
-        style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 12px' }}
-      >
-        <div>
-          <div style={{ fontSize: 11, opacity: 0.8 }}>
-            Lượt {currentStep?.turn ?? 0}/{battle.totalTurns}
-          </div>
-          <div className="font-display" style={{ fontSize: 15, fontWeight: 800 }}>
-            {title}
-          </div>
-        </div>
-        <div style={{ display: 'flex', gap: 6 }}>
-          <button type="button" className="btn-rpg btn-gold btn-sm" onClick={cycleSpeed}>
-            <FastForward size={13} /> x{battleSpeed}
-          </button>
-          {!done && (
-            <button type="button" className="btn-rpg btn-ghost btn-sm" onClick={skipBattle}>
-              <SkipForward size={13} /> Bỏ qua
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* Arena Stage */}
-      <div
-        style={{
-          position: 'relative',
-          borderRadius: 18,
-          border: '2.5px solid #9e6b35',
-          background:
-            'linear-gradient(180deg, #b8e4ff 0%, #dff5c8 55%, #8ec966 56%, #68a545 100%)',
-          padding: '18px 12px 14px',
-          display: 'grid',
-          gridTemplateColumns: '1fr auto 1fr',
-          alignItems: 'center',
-          gap: 8,
-          minHeight: 195,
-          overflow: 'hidden',
+      {/* LIVE 2D ANIMATED BATTLE STAGE */}
+      <LiveStage
+        chapterId={chapterId}
+        shake={shake}
+        playerPose={playerPose}
+        enemyPose={enemyPose}
+        playerHp={playerHp}
+        playerMaxHp={battle.playerStart.maxHp}
+        playerShield={playerShield}
+        playerRagePct={ragePct}
+        enemy={{
+          name: battle.enemyStart.name,
+          icon: battle.enemyStart.icon,
+          image: battle.enemyStart.image,
+          hp: enemyHp,
+          maxHp: battle.enemyStart.maxHp,
+          isBoss: battle.enemyStart.maxHp >= battle.playerStart.maxHp * 1.4,
         }}
-      >
-        {/* Player Side */}
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
-          <div
+        pet={pet}
+        heroes={heroes}
+        mount={mount}
+        artifact={artifact}
+        castingActor={castingActor}
+        activeVfx={activeVfx}
+        popups={popups}
+        height={264}
+        topLeftSlot={
+          <span
             style={{
-              position: 'relative',
-              width: 82,
-              height: 82,
-              borderRadius: 18,
-              border: '3px solid #fff6e0',
-              overflow: 'hidden',
-              boxShadow: '0 6px 14px rgba(0,0,0,0.22)',
-              transform: playerHit ? 'translateX(-6px) scale(0.95)' : 'translateX(0)',
-              transition: 'transform 0.12s ease',
-              background: '#fff3d6',
+              background: 'rgba(34, 18, 8, 0.78)',
+              color: '#ffe066',
+              border: '1px solid rgba(255,212,59,0.55)',
+              borderRadius: 999,
+              padding: '3px 9px',
+              fontSize: 11,
+              fontWeight: 800,
             }}
           >
-            <img
-              src="assets/capy-hero.jpg"
-              alt="Caby"
-              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-            />
-            {playerHit && currentStep && (
-              <div
-                style={{
-                  position: 'absolute',
-                  inset: 0,
-                  background: 'rgba(229,57,53,0.45)',
-                  display: 'grid',
-                  placeItems: 'center',
-                  color: '#fff',
-                  fontWeight: 900,
-                  fontSize: 16,
-                  textShadow: '0 2px 4px #000',
-                }}
-              >
-                -{currentStep.damage}
-              </div>
+            Lượt {currentStep?.turn ?? 1} · {title}
+          </span>
+        }
+        topRightSlot={
+          <div style={{ display: 'flex', gap: 5 }}>
+            <button type="button" className="btn-rpg btn-gold btn-sm" onClick={cycleSpeed} style={{ padding: '4px 8px' }}>
+              <FastForward size={12} /> x{battleSpeed}
+            </button>
+            {!done && (
+              <button type="button" className="btn-rpg btn-ghost btn-sm" onClick={skipBattle} style={{ padding: '4px 8px' }}>
+                <SkipForward size={12} />
+              </button>
             )}
           </div>
-          <div style={{ fontWeight: 800, fontSize: 12.5, textAlign: 'center', color: '#2b1b0d' }}>
-            {battle.playerStart.name}
-          </div>
-          <div style={{ width: '100%' }}>
-            <div className="bar-track" style={{ height: 11, background: 'rgba(0,0,0,0.28)' }}>
-              <div
-                className="bar-fill"
-                style={{
-                  width: `${playerHpPct}%`,
-                  background: 'linear-gradient(90deg, #40c057, #82c91e)',
-                }}
-              />
-            </div>
-            <div style={{ fontSize: 10.5, fontWeight: 700, textAlign: 'center', marginTop: 2 }}>
-              ❤️ {playerHp}/{battle.playerStart.maxHp}
-              {playerShield > 0 && <span style={{ color: '#0b7285' }}> (+{playerShield}🛡️)</span>}
-            </div>
-            <div style={{ fontSize: 10, textAlign: 'center', opacity: 0.78 }}>
-              ⚡ Tốc {battle.playerStart.speed}
-            </div>
-          </div>
-        </div>
+        }
+      />
 
-        {/* VS */}
+      {/* Single Compact Live Action Pill (NO messy text wall!) */}
+      {!done ? (
         <div
-          className="font-display"
+          className="rpg-card"
           style={{
-            fontSize: 22,
-            fontWeight: 800,
-            color: '#fff9e6',
-            textShadow: '0 2px 0 #7a3e00, 0 4px 10px rgba(0,0,0,0.35)',
+            padding: '8px 12px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 8,
+            fontSize: 13,
+            fontWeight: 700,
+            minHeight: 42,
           }}
         >
-          VS
+          <span>{currentStep?.actorIcon ?? '⚔️'}</span>
+          <span>{currentStep ? currentStep.text : 'Sẵn sàng giao chiến!'}</span>
         </div>
-
-        {/* Enemy Side */}
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
-          <div
-            style={{
-              position: 'relative',
-              width: 82,
-              height: 82,
-              borderRadius: 18,
-              border: '3px solid #ffd4c2',
-              overflow: 'hidden',
-              boxShadow: '0 6px 14px rgba(0,0,0,0.22)',
-              transform: enemyHit ? 'translateX(6px) scale(0.95)' : 'translateX(0)',
-              transition: 'transform 0.12s ease',
-              background: '#3d1c14',
-              display: 'grid',
-              placeItems: 'center',
-              fontSize: 44,
-            }}
-          >
-            {battle.enemyStart.image ? (
-              <img
-                src={battle.enemyStart.image}
-                alt={battle.enemyStart.name}
-                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-              />
-            ) : (
-              <span>{battle.enemyStart.icon}</span>
-            )}
-            {enemyHit && currentStep && (
-              <div
-                style={{
-                  position: 'absolute',
-                  inset: 0,
-                  background:
-                    currentStep.actionType === 'crit'
-                      ? 'rgba(255,193,7,0.52)'
-                      : 'rgba(229,57,53,0.42)',
-                  display: 'grid',
-                  placeItems: 'center',
-                  color: '#fff',
-                  fontWeight: 900,
-                  fontSize: currentStep.actionType === 'crit' ? 18 : 15,
-                  textShadow: '0 2px 4px #000',
-                }}
-              >
-                -{currentStep.damage}
-                {currentStep.actionType === 'crit' ? '!' : ''}
-              </div>
-            )}
-          </div>
-          <div style={{ fontWeight: 800, fontSize: 12.5, textAlign: 'center', color: '#2b1b0d' }}>
-            {battle.enemyStart.name}
-          </div>
-          <div style={{ width: '100%' }}>
-            <div className="bar-track" style={{ height: 11, background: 'rgba(0,0,0,0.28)' }}>
-              <div
-                className="bar-fill"
-                style={{
-                  width: `${enemyHpPct}%`,
-                  background: 'linear-gradient(90deg, #fa5252, #ff8787)',
-                }}
-              />
-            </div>
-            <div style={{ fontSize: 10.5, fontWeight: 700, textAlign: 'center', marginTop: 2 }}>
-              ❤️ {enemyHp}/{battle.enemyStart.maxHp}
-            </div>
-            <div style={{ fontSize: 10, textAlign: 'center', opacity: 0.78 }}>
-              ⚡ Tốc {battle.enemyStart.speed}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Live Battle Feed */}
-      <div className="rpg-card" style={{ minHeight: 112, display: 'flex', flexDirection: 'column', gap: 5 }}>
-        <div style={{ fontSize: 11.5, fontWeight: 800, color: 'var(--ink-muted)' }}>
-          DIỄN BIẾN TRẬN ĐẤU
-        </div>
-        {visibleLogs.length === 0 ? (
-          <div style={{ fontSize: 12.5, color: 'var(--ink-muted)' }}>
-            {battle.playerStart.speed >= battle.enemyStart.speed
-              ? '⚡ Caby nhanh hơn và giành quyền ra đòn trước!'
-              : `⚡ ${battle.enemyStart.name} ra đòn trước!`}
-          </div>
-        ) : (
-          visibleLogs.map((st, idx) => (
-            <div
-              key={`${st.turn}-${idx}-${st.text}`}
-              style={{
-                fontSize: 12,
-                padding: '4px 8px',
-                borderRadius: 8,
-                background:
-                  st.actionType === 'crit'
-                    ? '#fff3bf'
-                    : st.actionType === 'heal' || st.actionType === 'revive'
-                      ? '#ebfbee'
-                      : st.actor === 'enemy'
-                        ? '#fff5f5'
-                        : '#f8f0df',
-                fontWeight: idx === 0 ? 700 : 500,
-              }}
-            >
-              <span style={{ marginRight: 5 }}>{st.actorIcon}</span>
-              <span>{st.text}</span>
-            </div>
-          ))
-        )}
-      </div>
-
-      {/* Finish Banner */}
-      {done && (
+      ) : (
         <div
           className="rpg-card-warm"
           style={{
@@ -328,12 +300,13 @@ export const BattleView: React.FC<BattleViewProps> = ({
             display: 'flex',
             flexDirection: 'column',
             gap: 8,
+            padding: 12,
           }}
         >
           <div
             className="font-display"
             style={{
-              fontSize: 22,
+              fontSize: 21,
               fontWeight: 800,
               color: battle.victory ? '#2b8a3e' : '#c92a2a',
             }}
@@ -341,7 +314,7 @@ export const BattleView: React.FC<BattleViewProps> = ({
             {battle.victory ? '🏆 CHIẾN THẮNG!' : '💫 THẤT BẠI!'}
           </div>
           {rewardText && (
-            <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--ink)' }}>
+            <div style={{ fontSize: 13, fontWeight: 800, color: 'var(--ink)' }}>
               {rewardText}
             </div>
           )}

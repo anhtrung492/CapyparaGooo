@@ -45,7 +45,7 @@ export function createAdventureRun(
       {
         day: 0,
         icon: chapter.icon,
-        text: `Caby khởi hành tới ${chapter.name} (${chapter.days} ngày). Bấm "Ngày tiếp theo" để phiêu lưu!`,
+        text: `Khởi hành tới ${chapter.name}`,
         tone: 'normal',
       },
     ],
@@ -170,22 +170,12 @@ export function generateNextDayEvent(
       nextDay,
       event: {
         type: 'angel',
-        title: 'Thiên Thần Ban Phước',
+        title: 'Thiên Thần',
         icon: '👼',
-        description: 'Ánh sáng dịu êm phủ xuống chú Capybara. Bạn chọn phước lành nào?',
+        description: '',
         choices: [
-          {
-            id: 'angel_heal',
-            label: 'Hồi 45% Máu tối đa',
-            detail: 'Phục hồi sinh lực dồi dào',
-            style: 'primary',
-          },
-          {
-            id: 'angel_skill',
-            label: 'Nhận 1 kỹ năng Hiếm trở lên',
-            detail: 'Chọn 1 trong 3 kỹ năng mạnh',
-            style: 'gold',
-          },
+          { id: 'angel_heal', label: '❤️ Hồi 45% Máu', detail: 'Phục hồi', style: 'primary' },
+          { id: 'angel_skill', label: '✨ Kỹ năng Hiếm+', detail: 'Chọn 1/3', style: 'gold' },
         ],
       },
     };
@@ -196,28 +186,13 @@ export function generateNextDayEvent(
       nextDay,
       event: {
         type: 'devil',
-        title: 'Giao Kèo Ác Quỷ',
+        title: 'Ác Quỷ',
         icon: '😈',
-        description: 'Ác quỷ cười bí ẩn: "Đổi 25% máu hiện tại lấy kỹ năng Sử Thi cực mạnh không?"',
+        description: '',
         choices: [
-          {
-            id: 'devil_accept',
-            label: 'Chấp nhận (-25% Máu)',
-            detail: 'Chắc chắn chọn 1 kỹ năng Sử Thi / Huyền Thoại',
-            style: 'danger',
-          },
-          {
-            id: 'devil_atk',
-            label: 'Đổi 15% Máu lấy +22% Công',
-            detail: 'Tăng sát thương suốt chuyến đi',
-            style: 'gold',
-          },
-          {
-            id: 'devil_leave',
-            label: 'Từ chối và đi tiếp',
-            detail: 'An toàn là trên hết',
-            style: 'neutral',
-          },
+          { id: 'devil_accept', label: '🔥 -25% Máu → Sử Thi+', detail: 'Kỹ năng xịn', style: 'danger' },
+          { id: 'devil_atk', label: '⚔️ -15% Máu → +22% Công', detail: 'Tăng sát thương', style: 'gold' },
+          { id: 'devil_leave', label: '🚶 Bỏ qua', detail: 'An toàn', style: 'neutral' },
         ],
       },
     };
@@ -228,16 +203,11 @@ export function generateNextDayEvent(
       nextDay,
       event: {
         type: 'chest',
-        title: 'Rương Báu Giữa Đường',
+        title: 'Rương Kho Báu',
         icon: '🎁',
-        description: 'Một chiếc rương gỗ phát sáng lấp lánh bên gốc cây cổ thụ!',
+        description: '',
         choices: [
-          {
-            id: 'chest_open',
-            label: 'Mở rương kho báu',
-            detail: 'Nhận Vàng, Kim Cương và có cơ hội nhận Chìa Khóa',
-            style: 'gold',
-          },
+          { id: 'chest_open', label: '🎁 Mở Rương', detail: '🪙 💎 🗝️', style: 'gold' },
         ],
       },
     };
@@ -248,22 +218,12 @@ export function generateNextDayEvent(
       nextDay,
       event: {
         type: 'campfire',
-        title: 'Trại Nghỉ Suối Nóng',
-        icon: '⛺',
-        description: 'Caby tìm thấy một hồ suối nóng bốc khói nghi ngút với quả cam nổi bên cạnh.',
+        title: 'Suối Nóng',
+        icon: '♨️',
+        description: '',
         choices: [
-          {
-            id: 'camp_rest',
-            label: 'Ngâm mình hồi 38% Máu',
-            detail: 'Thư giãn sảng khoái',
-            style: 'primary',
-          },
-          {
-            id: 'camp_train',
-            label: 'Luyện kiếm (+14% Công)',
-            detail: 'Tăng sức mạnh tới cuối chương',
-            style: 'gold',
-          },
+          { id: 'camp_rest', label: '❤️ Ngâm suối (+38% HP)', detail: 'Hồi máu', style: 'primary' },
+          { id: 'camp_train', label: '⚔️ Luyện kiếm (+14% Công)', detail: 'Tăng lực', style: 'gold' },
         ],
       },
     };
@@ -275,30 +235,13 @@ export function generateNextDayEvent(
       nextDay,
       event: {
         type: 'merchant',
-        title: 'Thương Nhân Chuột Chũi',
+        title: 'Thương Nhân',
         icon: '🧳',
-        description: 'Thương nhân bày ra bình thuốc và bí kíp kỹ năng giảm giá!',
+        description: '',
         choices: [
-          {
-            id: 'merch_skill',
-            label: `Mua Bí Kíp (${cost} Vàng)`,
-            detail: 'Mở chọn 1 trong 3 kỹ năng ngay lập tức',
-            style: 'gold',
-            goldCost: cost,
-          },
-          {
-            id: 'merch_potion',
-            label: `Mua Nước Cam (+50% Máu, +10% Thủ · ${Math.round(cost * 0.6)} Vàng)`,
-            detail: 'Hồi máu và tăng phòng thủ',
-            style: 'primary',
-            goldCost: Math.round(cost * 0.6),
-          },
-          {
-            id: 'merch_leave',
-            label: 'Cảm ơn, đi tiếp',
-            detail: 'Không tốn vàng',
-            style: 'neutral',
-          },
+          { id: 'merch_skill', label: '📜 Mua Bí Kíp', detail: `🪙 ${cost}`, style: 'gold', goldCost: cost },
+          { id: 'merch_potion', label: '🍊 +50% HP · +10% Thủ', detail: `🪙 ${Math.round(cost * 0.6)}`, style: 'primary', goldCost: Math.round(cost * 0.6) },
+          { id: 'merch_leave', label: '🚶 Đi tiếp', detail: 'Miễn phí', style: 'neutral' },
         ],
       },
     };
@@ -309,22 +252,12 @@ export function generateNextDayEvent(
     nextDay,
     event: {
       type: 'wheel',
-      title: 'Vòng Quay May Rủi Capy',
+      title: 'Vòng Quay May Rủi',
       icon: '🎡',
-      description: 'Quay một vòng biết đâu trúng độc đắc Kim Cương hoặc kỹ năng cực xịn!',
+      description: '',
       choices: [
-        {
-          id: 'wheel_spin',
-          label: 'Quay Vòng Quay!',
-          detail: '80% trúng thưởng lớn, 20% sự cố hài hước',
-          style: 'gold',
-        },
-        {
-          id: 'wheel_skip',
-          label: 'Bỏ qua cho chắc ăn',
-          detail: 'Đi tiếp an toàn',
-          style: 'neutral',
-        },
+        { id: 'wheel_spin', label: '🎡 Quay Ngay!', detail: '80% Trúng lớn', style: 'gold' },
+        { id: 'wheel_skip', label: '🚶 Bỏ qua', detail: 'An toàn', style: 'neutral' },
       ],
     },
   };
